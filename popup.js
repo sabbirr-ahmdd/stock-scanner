@@ -3,7 +3,7 @@ let shown = [];
 let sField = 'chg';
 let sDir = 'desc';
 
-// DOM — HTML এর actual IDs ব্যবহার করা হয়েছে
+
 const scanBtn   = document.getElementById('scanBtn');
 const filterBox = document.getElementById('filterBox');
 const quickRow  = document.getElementById('quickRow');
@@ -11,49 +11,48 @@ const tableWrap = document.getElementById('tableWrap');
 const pageInfo  = document.getElementById('pageInfo');
 const countEl   = document.getElementById('countEl');
 
-// ── SCAN ──────────────────────────────────────
 scanBtn.addEventListener('click', async () => {
-  scanBtn.disabled = true;
-  scanBtn.textContent = '...';
-  tableWrap.innerHTML = '<div class="empty"><div style="font-size:28px">⏳</div><p>Scanning...</p></div>';
-
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-
-    pageInfo.textContent = tab.title || tab.url || 'Current page';
+    scanBtn.disabled = true;
+    scanBtn.textContent = '...';
+    tableWrap.innerHTML = '<div class="empty"><div style="font-size:28px">⏳</div><p>Scanning...</p></div>';
 
     try {
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ['content.js']
-      });
-    } catch (e) {}
 
-    const res = await chrome.tabs.sendMessage(tab.id, { action: 'scan' });
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 
-    if (!res || !res.success) {
-      tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">⚠️</div><p>${res?.message || 'Table পাওয়া যায়নি'}</p></div>`;
-      return;
+        pageInfo.textContent = tab.title || tab.url || 'Current page';
+
+        try {
+            await chrome.scripting.executeScript({
+                target: { tabId: tab.id },
+                files: ['content.js']
+            })
+        } catch (err) {}
+
+        const res = await chrome.tabs.sendMessage(tab.id, { action: 'scan'});
+
+        if (!res || !res.success) {
+            tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">⚠️</div><p>${res?.message || 'No data found'}</p></div>`;
+            return;
+        }
+
+        all = res.stocks;
+        shown = [...all];
+
+        quickRow.style.display = 'flex';
+        filterBox.style.display = 'block';
+
+        countEl.innerHTML = `<b>${shown.length}</b> / ${all.length}`;
+        renderTable();
+
+    } catch (err) {
+        tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">❌</div><p>${err.message}</p></div>`;
+    } finally {
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Scan Page';
     }
+})
 
-    all = res.stocks;
-    shown = [...all];
-
-    quickRow.style.display  = 'flex';
-    filterBox.style.display = 'block';
-
-    countEl.innerHTML = `<b>${shown.length}</b> / ${all.length}`;
-    render();
-
-  } catch (err) {
-    tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">❌</div><p>${err.message}</p></div>`;
-  } finally {
-    scanBtn.disabled = false;
-    scanBtn.textContent = 'Scan Page';
-  }
-});
-
-// ── QUICK FILTER PRESETS ──────────────────────
 document.getElementById('quickRow').addEventListener('click', (e) => {
   const chip = e.target.closest('[data-preset]');
   if (!chip) return;

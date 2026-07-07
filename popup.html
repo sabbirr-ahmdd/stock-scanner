@@ -1,277 +1,99 @@
 <!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Popup</title>
+        <link rel="stylesheet" href="popup.css" />
+    </head>
+    <body>
+        <header>
+            <div>
+                <h1>📊 Stock Scanner</h1>
+                <span id="pageInfo">Any Stocks/span>
+            </div>
+            <button class="scan-button" id="scanBtn" >Scan Page</button>
+        </header>
 
-    body {
-      width: 420px;
-      font-family: 'Segoe UI', sans-serif;
-      background: #f5f6f8;
-      color: #1a1a2e;
-      font-size: 13px;
-    }
+        <main>
+            <div class="quick-row" id="quickRow" style="display:none">
+                <span class="chip gain" >▲ Gainers</span>
+                <span class="chip loss" >▼ Losers</span>
+                <span class="chip" >▲ High Volume</span>
+                <span class="chip" >✕ Clear</span>
+            </div>
 
-    /* ── Header ── */
-    .header {
-      background: #ffffff;
-      border-bottom: 1px solid #e8eaed;
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .header h1 {
-      font-size: 14px;
-      font-weight: 600;
-      color: #1a1a2e;
-    }
-    .header span {
-      font-size: 11px;
-      color: #888;
-    }
-    .scan-btn {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 7px 14px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .scan-btn:hover { background: #1d4ed8; }
-    .scan-btn:disabled { background: #93c5fd; cursor: not-allowed; }
+            <div class="filter-box" id="filterBox" style="display: none;">
+                <div class="filter-row">
+                    <div>
+                        <label>Change % Min</label>
+                        <input type="number" id="chgMin" placeholder="e.g. -5">
+                    </div>
+                    <div>
+                        <label>Change % Max</label>
+                        <input type="number" id="chgMax" placeholder="e.g. 5">
+                    </div>
 
-    /* ── Filter Box ── */
-    .filter-box {
-      background: #ffffff;
-      border-bottom: 1px solid #e8eaed;
-      padding: 12px 16px;
-    }
-    .filter-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-    .filter-row:last-child { margin-bottom: 0; }
+                    <div>
+                        <label>type</label>
+                        <select id="typeFilter">
+                            <option value="all">All</option>
+                            <option value="gainer">Gainer ▲</option>
+                            <option value="loser">Loser ▼</option>
+                            <option value="flat">Flat</option>
+                        </select>
+                    </div>
+                </div>
 
-    label {
-      display: block;
-      font-size: 10px;
-      color: #888;
-      margin-bottom: 3px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    input, select {
-      width: 100%;
-      border: 1px solid #e0e3e8;
-      background: #f9fafb;
-      padding: 6px 8px;
-      border-radius: 5px;
-      font-size: 12px;
-      color: #1a1a2e;
-      outline: none;
-    }
-    input:focus, select:focus {
-      border-color: #2563eb;
-      background: #fff;
-    }
+                <div class="filter-row">
+                    <div>
+                        <div>
+                            <label>Price Min</label>
+                            <input type="number" id="priceMin" placeholder="0">
+                        </div>
+                        <div>
+                            <label>Price Max</label>
+                            <input type="number" id="priceMax" placeholder="9999">
+                        </div>
+                        <div>
+                            <label>Volume Min (K)</label>
+                            <input type="number" id="volMin" placeholder="0">
+                        </div>
+                    </div>
+                </div>
 
-    /* ── Quick Filters ── */
-    .quick-row {
-      display: flex;
-      gap: 6px;
-      padding: 10px 16px;
-      background: #fff;
-      border-bottom: 1px solid #e8eaed;
-      flex-wrap: wrap;
-    }
-    .chip {
-      border: 1px solid #e0e3e8;
-      background: #f9fafb;
-      color: #555;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 11px;
-      cursor: pointer;
-    }
-    .chip:hover { border-color: #2563eb; color: #2563eb; background: #eff6ff; }
-    .chip.gain:hover { border-color: #16a34a; color: #16a34a; background: #f0fdf4; }
-    .chip.loss:hover { border-color: #dc2626; color: #dc2626; background: #fef2f2; }
+                <div class="filter-row">
+                    <div>
+                        <label>Symbol</label>
+                        <input type="text" id="symSearch" placeholder="e.g. GP, ACM">
+                    </div>
+                    <div>
+                        <label>EPS Min</label>
+                        <input type="number" id="epsMin" placeholder="0">
+                    </div>
+                    <div>
+                        <label>P/E Max</label>
+                        <input type="number" id="peMax" placeholder="e.g. 20">
+                    </div>
+                </div>
 
-    /* ── Apply/Reset ── */
-    .action-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      margin-top: 10px;
-    }
-    .apply-btn {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 6px 14px;
-      border-radius: 5px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .apply-btn:hover { background: #1d4ed8; }
-    .reset-btn {
-      background: none;
-      border: 1px solid #e0e3e8;
-      color: #888;
-      padding: 6px 10px;
-      border-radius: 5px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .reset-btn:hover { color: #333; border-color: #aaa; }
-    .count {
-      margin-left: auto;
-      font-size: 11px;
-      color: #888;
-    }
-    .count b { color: #2563eb; }
+                <div class="action-row">
+                    <button class="apply-btn" id="applyBtn">Apply</button>
+                    <button class="reset-btn" id="resetBtn">Reset</button>
+                    <span class="count" id="countEl"></span>
+                </div>
 
-    /* ── Table ── */
-    .table-wrap {
-      max-height: 300px;
-      overflow-y: auto;
-      background: #fff;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    thead th {
-      background: #f9fafb;
-      padding: 7px 10px;
-      text-align: right;
-      font-size: 10px;
-      color: #888;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border-bottom: 1px solid #e8eaed;
-      position: sticky;
-      top: 0;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    thead th:first-child { text-align: left; }
-    thead th:hover { color: #2563eb; }
+            </div>
 
-    tbody tr { border-bottom: 1px solid #f0f2f5; }
-    tbody tr:hover { background: #f9fafb; }
-    td {
-      padding: 7px 10px;
-      text-align: right;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-    td:first-child { text-align: left; font-weight: 600; font-size: 11px; }
+        <div class="table-wrap" id="tableWrap">
+            <div class="empty">
+                <div style="font-size:28px">📋</div>
+                <p>Open a stock page to scan</p>
+            </div>
+        </div>
 
-    .gain { color: #16a34a; font-weight: 600; }
-    .loss { color: #dc2626; font-weight: 600; }
-    .flat { color: #888; }
+        </main>
 
-    /* ── Empty state ── */
-    .empty {
-      text-align: center;
-      padding: 40px 20px;
-      color: #aaa;
-    }
-    .empty p { margin-top: 6px; font-size: 12px; }
-  </style>
-</head>
-<body>
-
-<!-- ১. HEADER — শুধু title আর scan button -->
-<div class="header">
-  <div>
-    <h1>📊 Stock Scanner</h1>
-    <span id="pageInfo">DSE / CSE / যেকোনো পেজ</span>
-  </div>
-  <button class="scan-btn" id="scanBtn">Scan Page</button>
-</div>
-
-<!-- ২. QUICK FILTERS — preset one-click -->
-<div class="quick-row" id="quickRow" style="display:none">
-  <span class="chip gain" data-preset="gainers">▲ Gainers</span>
-  <span class="chip loss" data-preset="losers">▼ Losers</span>
-  <span class="chip"      data-preset="volume">📊 High Vol</span>
-  <span class="chip"      data-preset="circuit">⚡ Circuit</span>
-  <span class="chip"      data-preset="clear">✕ Clear</span>
-</div>
-
-<!-- ৩. FILTER INPUTS -->
-<div class="filter-box" id="filterBox" style="display:none">
-  <div class="filter-row">
-    <div>
-      <label>Change % Min</label>
-      <input type="number" id="chgMin" placeholder="e.g. -5">
-    </div>
-    <div>
-      <label>Change % Max</label>
-      <input type="number" id="chgMax" placeholder="e.g. 10">
-    </div>
-    <div>
-      <label>Type</label>
-      <select id="typeFilter">
-        <option value="all">সব</option>
-        <option value="gainer">Gainer ▲</option>
-        <option value="loser">Loser ▼</option>
-        <option value="flat">Flat</option>
-      </select>
-    </div>
-  </div>
-  <div class="filter-row">
-    <div>
-      <label>Price Min</label>
-      <input type="number" id="priceMin" placeholder="0">
-    </div>
-    <div>
-      <label>Price Max</label>
-      <input type="number" id="priceMax" placeholder="9999">
-    </div>
-    <div>
-      <label>Volume Min (K)</label>
-      <input type="number" id="volMin" placeholder="0">
-    </div>
-  </div>
-  <div class="filter-row">
-    <div>
-      <label>Symbol</label>
-      <input type="text" id="symSearch" placeholder="e.g. GP, ACM">
-    </div>
-    <div>
-      <label>EPS Min</label>
-      <input type="number" id="epsMin" placeholder="0">
-    </div>
-    <div>
-      <label>P/E Max</label>
-      <input type="number" id="peMax" placeholder="e.g. 20">
-    </div>
-  </div>
-
-  <div class="action-row">
-    <button class="apply-btn" id="applyBtn">Apply</button>
-    <button class="reset-btn" id="resetBtn">Reset</button>
-    <span class="count" id="countEl"></span>
-  </div>
-</div>
-
-<!-- ৪. TABLE — JS এখানে data inject করবে -->
-<div class="table-wrap" id="tableWrap">
-  <div class="empty">
-    <div style="font-size:28px">📋</div>
-    <p>স্টক পেজ খুলে Scan করুন</p>
-  </div>
-</div>
-
-<script src="popup.js"></script>
-</body>
+        <script src="popup.js"></script>
+    </body>
 </html>
