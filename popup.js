@@ -3,7 +3,6 @@ let shown = [];
 let sField = 'chg';
 let sDir = 'desc';
 
-
 const scanBtn   = document.getElementById('scanBtn');
 const filterBox = document.getElementById('filterBox');
 const quickRow  = document.getElementById('quickRow');
@@ -12,54 +11,52 @@ const pageInfo  = document.getElementById('pageInfo');
 const countEl   = document.getElementById('countEl');
 
 scanBtn.addEventListener('click', async () => {
-    scanBtn.disabled = true;
-    scanBtn.textContent = '...';
-    tableWrap.innerHTML = '<div class="empty"><div style="font-size:28px">⏳</div><p>Scanning...</p></div>';
+  scanBtn.disabled = true;
+  scanBtn.textContent = '...';
+  tableWrap.innerHTML = '<div class="empty"><div style="font-size:28px">⏳</div><p>Scanning...</p></div>';
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+    pageInfo.textContent = tab.title || tab.url || 'Current page';
 
     try {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ['content.js']
+      });
+    } catch (e) {}
 
-        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const res = await chrome.tabs.sendMessage(tab.id, { action: 'scan' });
 
-        pageInfo.textContent = tab.title || tab.url || 'Current page';
-
-        try {
-            await chrome.scripting.executeScript({
-                target: { tabId: tab.id },
-                files: ['content.js']
-            })
-        } catch (err) {}
-
-        const res = await chrome.tabs.sendMessage(tab.id, { action: 'scan'});
-
-        if (!res || !res.success) {
-            tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">⚠️</div><p>${res?.message || 'No data found'}</p></div>`;
-            return;
-        }
-
-        all = res.stocks;
-        shown = [...all];
-
-        quickRow.style.display = 'flex';
-        filterBox.style.display = 'block';
-
-        countEl.innerHTML = `<b>${shown.length}</b> / ${all.length}`;
-        renderTable();
-
-    } catch (err) {
-        tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">❌</div><p>${err.message}</p></div>`;
-    } finally {
-        scanBtn.disabled = false;
-        scanBtn.textContent = 'Scan Page';
+    if (!res || !res.success) {
+      tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">⚠️</div><p>${res?.message || 'Table পাওয়া যায়নি'}</p></div>`;
+      return;
     }
-})
 
-document.getElementById('quickRow').addEventListener('click', (e) => {
+    all = res.stocks;
+    shown = [...all];
+
+    quickRow.style.display  = 'flex';
+    filterBox.style.display = 'block';
+
+    countEl.innerHTML = `<b>${shown.length}</b> / ${all.length}`;
+    sortAndRender();
+
+  } catch (err) {
+    tableWrap.innerHTML = `<div class="empty"><div style="font-size:28px">❌</div><p>${err.message}</p></div>`;
+  } finally {
+    scanBtn.disabled = false;
+    scanBtn.textContent = 'Scan Page';
+  }
+});
+
+quickRow.addEventListener('click', (e) => {
   const chip = e.target.closest('[data-preset]');
   if (!chip) return;
 
   const preset = chip.dataset.preset;
 
-  // Reset inputs first
   resetInputs();
 
   switch (preset) {
@@ -74,10 +71,6 @@ document.getElementById('quickRow').addEventListener('click', (e) => {
     case 'volume':
       document.getElementById('volMin').value = '100';
       break;
-    case 'circuit':
-      // Circuit breaker = chg >= 9.9 (upper) or <= -9.9 (lower)
-      document.getElementById('chgMin').value = '9.9';
-      break;
     case 'clear':
       shown = [...all];
       sortAndRender();
@@ -88,26 +81,25 @@ document.getElementById('quickRow').addEventListener('click', (e) => {
   applyFilter();
 });
 
-// ── FILTER ────────────────────────────────────
 function applyFilter() {
-  const chgMin  = parseFloat(document.getElementById('chgMin').value);
-  const chgMax  = parseFloat(document.getElementById('chgMax').value);
-  const priceMin= parseFloat(document.getElementById('priceMin').value);
-  const priceMax= parseFloat(document.getElementById('priceMax').value);
-  const volMin  = parseFloat(document.getElementById('volMin').value);
-  const epsMin  = parseFloat(document.getElementById('epsMin').value);
-  const peMax   = parseFloat(document.getElementById('peMax').value);
-  const type    = document.getElementById('typeFilter').value;
-  const symRaw  = document.getElementById('symSearch').value.trim().toUpperCase();
+  const chgMin   = parseFloat(document.getElementById('chgMin').value);
+  const chgMax   = parseFloat(document.getElementById('chgMax').value);
+  const priceMin = parseFloat(document.getElementById('priceMin').value);
+  const priceMax = parseFloat(document.getElementById('priceMax').value);
+  const volMin   = parseFloat(document.getElementById('volMin').value);
+  const epsMin   = parseFloat(document.getElementById('epsMin').value);
+  const peMax    = parseFloat(document.getElementById('peMax').value);
+  const type     = document.getElementById('typeFilter').value;
+  const symRaw   = document.getElementById('symSearch').value.trim().toUpperCase();
 
   shown = all.filter(s => {
-    if (!isNaN(chgMin)   && (s.chg   === null || s.chg   < chgMin))   return false;
-    if (!isNaN(chgMax)   && (s.chg   === null || s.chg   > chgMax))   return false;
-    if (!isNaN(priceMin) && (s.ltp   === null || s.ltp   < priceMin)) return false;
-    if (!isNaN(priceMax) && (s.ltp   === null || s.ltp   > priceMax)) return false;
-    if (!isNaN(volMin)   && (s.vol   === null || s.vol   < volMin * 1000)) return false;
-    if (!isNaN(epsMin)   && (s.eps   === null || s.eps   < epsMin))   return false;
-    if (!isNaN(peMax)    && (s.pe    === null || s.pe    > peMax))    return false;
+    if (!isNaN(chgMin)   && (s.chg === null || s.chg < chgMin))   return false;
+    if (!isNaN(chgMax)   && (s.chg === null || s.chg > chgMax))   return false;
+    if (!isNaN(priceMin) && (s.ltp === null || s.ltp < priceMin)) return false;
+    if (!isNaN(priceMax) && (s.ltp === null || s.ltp > priceMax)) return false;
+    if (!isNaN(volMin)   && (s.vol === null || s.vol < volMin * 1000)) return false;
+    if (!isNaN(epsMin)   && (s.eps === null || s.eps < epsMin))   return false;
+    if (!isNaN(peMax)    && (s.pe === null || s.pe > peMax))      return false;
 
     if (type === 'gainer' && (s.chg === null || s.chg <= 0)) return false;
     if (type === 'loser'  && (s.chg === null || s.chg >= 0)) return false;
@@ -121,7 +113,6 @@ function applyFilter() {
   sortAndRender();
 }
 
-// ── RESET ─────────────────────────────────────
 function resetInputs() {
   ['chgMin','chgMax','priceMin','priceMax','volMin','epsMin','peMax','symSearch'].forEach(id => {
     document.getElementById(id).value = '';
@@ -129,18 +120,16 @@ function resetInputs() {
   document.getElementById('typeFilter').value = 'all';
 }
 
-// ── SORT ──────────────────────────────────────
 function sortAndRender() {
   shown.sort((a, b) => {
     let av = a[sField], bv = b[sField];
-    if (av === null) av = sDir === 'asc' ?  Infinity : -Infinity;
-    if (bv === null) bv = sDir === 'asc' ?  Infinity : -Infinity;
+    if (av === null) av = sDir === 'asc' ? Infinity : -Infinity;
+    if (bv === null) bv = sDir === 'asc' ? Infinity : -Infinity;
     return sDir === 'desc' ? bv - av : av - bv;
   });
   render();
 }
 
-// ── RENDER ────────────────────────────────────
 function render() {
   countEl.innerHTML = `<b>${shown.length}</b> / ${all.length}`;
 
@@ -189,7 +178,6 @@ function render() {
   html += '</tbody></table>';
   tableWrap.innerHTML = html;
 
-  // Sort click handlers
   tableWrap.querySelectorAll('th[data-f]').forEach(th => {
     th.addEventListener('click', () => {
       const f = th.dataset.f;
@@ -204,7 +192,6 @@ function render() {
   });
 }
 
-// ── BUTTONS ───────────────────────────────────
 document.getElementById('applyBtn').addEventListener('click', applyFilter);
 
 document.getElementById('resetBtn').addEventListener('click', () => {
@@ -215,7 +202,6 @@ document.getElementById('resetBtn').addEventListener('click', () => {
   sortAndRender();
 });
 
-// Enter key on any input
 document.querySelectorAll('input').forEach(el => {
   el.addEventListener('keydown', e => {
     if (e.key === 'Enter') applyFilter();

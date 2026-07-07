@@ -10,17 +10,17 @@
         <header>
             <div>
                 <h1>📊 Stock Scanner</h1>
-                <span id="pageInfo">Any Stocks/span>
+                <span id="pageInfo">Any Stocks</span>
             </div>
-            <button class="scan-button" id="scanBtn" >Scan Page</button>
+            <button class="scan-button" id="scanBtn">Scan Page</button>
         </header>
 
         <main>
             <div class="quick-row" id="quickRow" style="display:none">
-                <span class="chip gain" >▲ Gainers</span>
-                <span class="chip loss" >▼ Losers</span>
-                <span class="chip" >▲ High Volume</span>
-                <span class="chip" >✕ Clear</span>
+                <span class="chip gain" data-preset="gainers">▲ Gainers</span>
+                <span class="chip loss" data-preset="losers">▼ Losers</span>
+                <span class="chip" data-preset="volume">▲ High Volume</span>
+                <span class="chip" data-preset="clear">✕ Clear</span>
             </div>
 
             <div class="filter-box" id="filterBox" style="display: none;">

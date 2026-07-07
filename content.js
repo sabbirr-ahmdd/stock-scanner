@@ -6,7 +6,7 @@ chrome.runtime.onMessage.addListener(function(msg, sender, sendResponse) {
     const rightRows = document.querySelectorAll('.k-grid-content.k-auto-scrollable tr');
 
     if (leftRows.length === 0 || rightRows.length === 0) {
-      sendResponse({ success: false, message: 'Table not Found! leftRows: ' + leftRows.length + ', rightRows: ' + rightRows.length });
+      sendResponse({ success: false, message: 'Table not found! leftRows: ' + leftRows.length + ', rightRows: ' + rightRows.length });
       return true;
     }
 
